@@ -110,8 +110,23 @@ Wire into Cursor / Claude Desktop using the examples in `ppe_mcp/`.
 
 ## Sample outputs
 
-This repo includes a small demo run under `outputs/inference/` (annotated video + JSON).  
-**Model weights are not included** (hundreds of MB). Train locally or attach them via GitHub Releases / cloud storage.
+This repo includes a small demo run under `outputs/inference/` (annotated video + JSON).
+
+### Model weights (not in git)
+
+GitHub rejects files **> 100 MB**, and the fine-tuned checkpoint is ~258 MB, so weights stay out of the repo.
+
+**Recommended:** upload `checkpoint_epoch44.pth` as a [GitHub Release](https://github.com/Pratham-22/ppe-compliance/releases) asset (up to 2 GB each), then download with:
+
+```bash
+# after you publish a release named e.g. v0.1
+# browser: https://github.com/Pratham-22/ppe-compliance/releases
+# or:
+curl -L -o outputs/rfdetr_large/checkpoint_epoch44.pth \
+  "https://github.com/Pratham-22/ppe-compliance/releases/download/v0.1/checkpoint_epoch44.pth"
+```
+
+Alternatives: [Git LFS](https://git-lfs.com) (quota-limited on free accounts) or Hugging Face Hub.
 
 ## Notes
 
