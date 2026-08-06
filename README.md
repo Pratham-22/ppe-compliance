@@ -1,6 +1,6 @@
 # PPE Compliance Vision Pipeline
 
-Industrial **PPE (Personal Protective Equipment) compliance** demo:
+Industrial **PPE (Personal Protective Equipment) compliance** demo for video:
 
 1. Fine-tune **RF-DETR** on the [SH17](https://github.com/mugheesahmad/SH17) safety dataset  
 2. Run video inference with **ByteTrack** + temporal compliance logic  
@@ -12,6 +12,9 @@ Video → RF-DETR → ByteTrack (track_id) → PPE association → state machine
                               annotated MP4 + analytics JSON → MCP tools → Claude/Cursor
 ```
 
+**Repo:** [github.com/Pratham-22/ppe-compliance](https://github.com/Pratham-22/ppe-compliance)  
+**Weights:** [Release v0.1](https://github.com/Pratham-22/ppe-compliance/releases/tag/v0.1) (`checkpoint_epoch44.pth`)
+
 ## Features
 
 | Layer | What it does |
@@ -19,7 +22,21 @@ Video → RF-DETR → ByteTrack (track_id) → PPE association → state machine
 | **Detection** | RF-DETR Large fine-tuned for person / helmet / safety-vest (17 SH17 classes) |
 | **Tracking** | ByteTrack assigns stable worker `track_id`s across frames |
 | **Compliance** | Helmet/vest associated via geometry; 15-frame window, 60% ratio threshold |
-| **MCP** | Read-only tools over precomputed JSON (`get_site_summary`, `get_worst_offenders`, `explain_worker`, …) |
+| **MCP** | Read-only tools over precomputed JSON (summary, violations, worst offenders, trends, …) |
+
+### MCP tools
+
+| Tool | Purpose |
+|------|---------|
+| `get_site_summary` | Site-wide compliance rollup |
+| `get_worker` / `explain_worker` | Per-track status + narrative |
+| `list_violations` / `get_worst_offenders` | Who failed PPE |
+| `get_violations_in_window` | Violations between two timestamps |
+| `get_compliance_trend` | Compliance rate over time buckets |
+| `get_flickering_tracks` | Short-lived / noisy track IDs |
+| `get_worker_summary_ranked` | Rank all workers by ratio / duration |
+| `get_timeline` | Frame-level events |
+| `reload_analytics` | Re-read JSON after a new inference run |
 
 ## Repo layout
 
@@ -30,7 +47,8 @@ ppe-compliance/
 │   ├── video_infer.py                   # end-to-end video pipeline
 │   ├── ppe_compliance.py                # association + state machine
 │   ├── export_checkpoint.py             # Lightning ckpt → RF-DETR .pth
-│   └── sbatch_*.sh                      # OSC Slurm helpers
+│   ├── sbatch_*.sh                      # OSC Slurm helpers
+│   └── upload_release_weights.sh        # optional: upload .pth to GitHub Releases
 ├── ppe_mcp/
 │   ├── store.py                         # JSON query layer
 │   ├── server.py                        # FastMCP tools
@@ -45,36 +63,27 @@ ppe-compliance/
 ### 1. Environment (GPU recommended)
 
 ```bash
+git clone https://github.com/Pratham-22/ppe-compliance.git
+cd ppe-compliance
+
 module load python/3.12   # on OSC Ascend, if available
 bash setup_env.sh
 source .venv/bin/activate
 ```
 
-### 2. Data
+### 2. Download model weights
 
-Download SH17 (Kaggle / upstream repo), then convert:
-
-```bash
-python scripts/convert_sh17_to_rfdetr.py
-```
-
-### 3. Train
+Weights are **not** in git (GitHub file limit is 100 MB). Download the fine-tuned checkpoint from [Release v0.1](https://github.com/Pratham-22/ppe-compliance/releases/tag/v0.1):
 
 ```bash
-# smoke test
-python scripts/train_smoke.py
-
-# full fine-tune (Slurm on OSC)
-sbatch scripts/sbatch_train_rfdetr.sh
+mkdir -p outputs/rfdetr_large
+curl -L -o outputs/rfdetr_large/checkpoint_epoch44.pth \
+  "https://github.com/Pratham-22/ppe-compliance/releases/download/v0.1/checkpoint_epoch44.pth"
 ```
 
-Export a usable checkpoint:
+### 3. Run inference on a video
 
-```bash
-python scripts/export_checkpoint.py
-```
-
-### 4. Video inference
+A sample demo clip and prior analytics are already in the repo under `data/videos/` and `outputs/inference/`.
 
 ```bash
 # GPU job on OSC
@@ -82,7 +91,7 @@ sbatch scripts/sbatch_video_infer.sh
 
 # or locally
 python scripts/video_infer.py \
-  --video data/videos/your_clip.mp4 \
+  --video data/videos/factory_floor_demo.mp4 \
   --checkpoint outputs/rfdetr_large/checkpoint_epoch44.pth \
   --device cuda
 ```
@@ -92,7 +101,7 @@ Produces:
 - `outputs/inference/*_annotated.mp4`
 - `outputs/inference/*_analytics.json`
 
-### 5. MCP server
+### 4. Query results with MCP
 
 ```bash
 export PPE_ANALYTICS_JSON=outputs/inference/factory_floor_analytics.json
@@ -108,31 +117,46 @@ Wire into Cursor / Claude Desktop using the examples in `ppe_mcp/`.
 - “Explain worker #2.”
 - “What happened between 5s and 10s?”
 
-## Sample outputs
+## Optional: train from scratch
 
-This repo includes a small demo run under `outputs/inference/` (annotated video + JSON).
+### Data
 
-### Model weights (not in git)
-
-GitHub rejects files **> 100 MB**, and the fine-tuned checkpoint is ~258 MB, so weights stay out of the repo.
-
-**Recommended:** upload `checkpoint_epoch44.pth` as a [GitHub Release](https://github.com/Pratham-22/ppe-compliance/releases) asset (up to 2 GB each), then download with:
+Download SH17 (Kaggle / upstream repo), then convert:
 
 ```bash
-# after you publish a release named e.g. v0.1
-# browser: https://github.com/Pratham-22/ppe-compliance/releases
-# or:
-curl -L -o outputs/rfdetr_large/checkpoint_epoch44.pth \
-  "https://github.com/Pratham-22/ppe-compliance/releases/download/v0.1/checkpoint_epoch44.pth"
+python scripts/convert_sh17_to_rfdetr.py
 ```
 
-Alternatives: [Git LFS](https://git-lfs.com) (quota-limited on free accounts) or Hugging Face Hub.
+### Train
+
+```bash
+# smoke test
+python scripts/train_smoke.py
+
+# full fine-tune (Slurm on OSC)
+sbatch scripts/sbatch_train_rfdetr.sh
+```
+
+Export a usable checkpoint:
+
+```bash
+python scripts/export_checkpoint.py
+```
+
+## Sample outputs
+
+This repo includes a demo run under `outputs/inference/`:
+
+- Annotated video with `#track_id` labels and compliance colors  
+- Analytics JSON consumed by the MCP server  
+
+> **Note:** Low-resolution YouTube factory footage can show domain shift vs SH17 (few/no helmet–vest detections). Prefer clear construction video for demos.
 
 ## Notes
 
 - Worker IDs are **ByteTrack track IDs**, not employee names.
-- Demo YouTube factory footage can show domain shift vs SH17; prefer clear construction video for demos.
 - MCP is intentionally **read-only** over JSON — inference stays on GPU.
+- Default compliance settings: detection threshold `0.35`, window `15` frames, min ratio `0.6`.
 
 ## License / data
 
