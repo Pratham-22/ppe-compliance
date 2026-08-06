@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ppe-compliance": {
+      "command": "/users/PAS2699/pratham2210/ppe-compliance/.venv/bin/python",
+      "args": ["-m", "ppe_mcp.server"],
+      "cwd": "/users/PAS2699/pratham2210/ppe-compliance",
+      "env": {
+        "PPE_ANALYTICS_JSON": "/users/PAS2699/pratham2210/ppe-compliance/outputs/inference/factory_floor_analytics.json"
+      }
+    }
+  }
+}

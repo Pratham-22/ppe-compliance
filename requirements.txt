@@ -1,0 +1,15 @@
+# Install order (GPU node):
+#   module load python/3.12
+#   bash setup_env.sh
+#
+# PyTorch is installed separately in setup_env.sh (CUDA build).
+
+rfdetr[train,loggers]>=1.8.0
+supervision>=0.29.0
+ultralytics>=8.0.38
+opencv-python
+kagglehub
+numpy
+tqdm
+pyyaml
+mcp>=1.6.0

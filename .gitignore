@@ -1,0 +1,48 @@
+# Python / env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+kaggle.json
+*.pem
+*.key
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Training artifacts (too large for GitHub; use Releases / Drive)
+outputs/rfdetr_large/
+outputs/smoke_test/
+outputs/slurm/
+*.pth
+*.ckpt
+*.pt
+*.onnx
+*.engine
+
+# Keep small inference demo artifacts
+!outputs/inference/
+!outputs/inference/**
+
+# Datasets (download separately)
+data/sh17
+data/sh17_rfdetr/
+SH17dataset/
+*.zip
+
+# Logs
+*.log
+wandb/
+mlruns/
+lightning_logs/
