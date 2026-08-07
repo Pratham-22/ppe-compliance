@@ -15,6 +15,20 @@ Video → RF-DETR → ByteTrack (track_id) → PPE association → state machine
 **Repo:** [github.com/Pratham-22/ppe-compliance](https://github.com/Pratham-22/ppe-compliance)  
 **Weights:** [Release v0.1](https://github.com/Pratham-22/ppe-compliance/releases/tag/v0.1) (`checkpoint_epoch44.pth`)
 
+## Demo results
+
+Annotated factory-floor run: **ByteTrack IDs** + temporal PPE compliance overlays (`missing: helmet, safety-vest`).
+
+![Annotated multi-frame collage](docs/images/demo_collage.jpg)
+
+| Frame ~2.7s | Frame ~5.7s |
+|:---:|:---:|
+| ![Annotated frame 16](docs/images/annotated_frame_0016.jpg) | ![Annotated frame 34](docs/images/annotated_frame_0034.jpg) |
+
+Sample clip: [`outputs/inference/factory_floor_annotated.mp4`](outputs/inference/factory_floor_annotated.mp4) · analytics: [`factory_floor_analytics.json`](outputs/inference/factory_floor_analytics.json)
+
+> Low-resolution YouTube warehouse footage often has **no real helmets/vests**, so this demo mostly shows person tracks flagged as non-compliant (domain shift vs SH17). Prefer clear construction video for positive PPE detections.
+
 ## Features
 
 | Layer | What it does |
@@ -54,6 +68,7 @@ ppe-compliance/
 │   ├── server.py                        # FastMCP tools
 │   └── *_config.example.json            # Claude / Cursor wiring
 ├── outputs/inference/                   # sample annotated video + analytics JSON
+├── docs/images/                         # README stills from the annotated demo
 ├── setup_env.sh
 └── requirements.txt
 ```
@@ -145,12 +160,10 @@ python scripts/export_checkpoint.py
 
 ## Sample outputs
 
-This repo includes a demo run under `outputs/inference/`:
+This repo includes a demo run under `outputs/inference/` (stills above in `docs/images/`):
 
 - Annotated video with `#track_id` labels and compliance colors  
 - Analytics JSON consumed by the MCP server  
-
-> **Note:** Low-resolution YouTube factory footage can show domain shift vs SH17 (few/no helmet–vest detections). Prefer clear construction video for demos.
 
 ## Notes
 
